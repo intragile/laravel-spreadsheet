@@ -74,8 +74,13 @@ final class LanguageNormalizer implements Normalizer
     /** @return array<string, array{list<string>, string}> */
     private static function languages(): array
     {
-        /** @var array<string, array{list<string>, string}> */
-        return self::$languages ??= require __DIR__.'/../../../resources/data/languages.php';
+        if (self::$languages === null) {
+            /** @var array<string, array{list<string>, string}> $data */
+            $data = require __DIR__.'/../../../resources/data/languages.php';
+            self::$languages = $data;
+        }
+
+        return self::$languages;
     }
 
     /** @return array<string, string> */

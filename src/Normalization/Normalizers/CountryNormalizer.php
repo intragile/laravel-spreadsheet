@@ -75,8 +75,13 @@ final class CountryNormalizer implements Normalizer
     /** @return array<string, array{string, string}> */
     private static function countries(): array
     {
-        /** @var array<string, array{string, string}> */
-        return self::$countries ??= require __DIR__.'/../../../resources/data/countries.php';
+        if (self::$countries === null) {
+            /** @var array<string, array{string, string}> $data */
+            $data = require __DIR__.'/../../../resources/data/countries.php';
+            self::$countries = $data;
+        }
+
+        return self::$countries;
     }
 
     /** @return array<string, string> */

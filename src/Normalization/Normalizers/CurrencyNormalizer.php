@@ -72,8 +72,13 @@ final class CurrencyNormalizer implements Normalizer
     /** @return array<string, string> */
     private static function currencies(): array
     {
-        /** @var array<string, string> */
-        return self::$currencies ??= require __DIR__.'/../../../resources/data/currencies.php';
+        if (self::$currencies === null) {
+            /** @var array<string, string> $data */
+            $data = require __DIR__.'/../../../resources/data/currencies.php';
+            self::$currencies = $data;
+        }
+
+        return self::$currencies;
     }
 
     /** @return array<string, string> */
