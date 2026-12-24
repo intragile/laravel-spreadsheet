@@ -68,9 +68,12 @@ final class KeysetCursor
             [$sortExpression, $sortAttribute] = self::resolveSort($first, $sortColumn, $foreign);
         }
 
-        $phases = $sortExpression === null ? [false] : [true, false];
+        // Each phase carries the expression it compares by: the first walks the rows with a
+        // non-NULL sort value, the second (null) the rest, ordered by key.
+        $phases = $sortExpression === null ? [null] : [$sortExpression, null];
 
-        foreach ($phases as $sorted) {
+        foreach ($phases as $sortBy) {
+            $sorted = $sortBy !== null;
             $lastSort = null;
             $lastKey = null;
             $started = false;
@@ -81,20 +84,20 @@ final class KeysetCursor
 
                 if ($sortExpression === null) {
                     $query->orderBy($keyColumn, $direction);
-                } elseif ($sorted) {
-                    $query->whereNotNull($sortExpression)
-                        ->orderBy($sortExpression, $direction)
+                } elseif ($sortBy !== null) {
+                    $query->whereNotNull($sortBy)
+                        ->orderBy($sortBy, $direction)
                         ->orderBy($keyColumn, $direction);
                 } else {
                     $query->whereNull($sortExpression)->orderBy($keyColumn, $direction);
                 }
 
                 if ($started) {
-                    if ($sorted && $sortExpression !== null) {
-                        $query->where(function (Builder $sub) use ($sortExpression, $keyColumn, $operator, $lastSort, $lastKey): void {
-                            $sub->where($sortExpression, $operator, $lastSort)
-                                ->orWhere(function (Builder $tie) use ($sortExpression, $keyColumn, $operator, $lastSort, $lastKey): void {
-                                    $tie->where($sortExpression, '=', $lastSort)->where($keyColumn, $operator, $lastKey);
+                    if ($sortBy !== null) {
+                        $query->where(function (Builder $sub) use ($sortBy, $keyColumn, $operator, $lastSort, $lastKey): void {
+                            $sub->where($sortBy, $operator, $lastSort)
+                                ->orWhere(function (Builder $tie) use ($sortBy, $keyColumn, $operator, $lastSort, $lastKey): void {
+                                    $tie->where($sortBy, '=', $lastSort)->where($keyColumn, $operator, $lastKey);
                                 });
                         });
                     } else {
